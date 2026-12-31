@@ -23,8 +23,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 <button id="mute" aria-label="Music on or off">♪</button>
 <div id="say" aria-live="polite"></div>
 <script>
-/* Each tap sends a short note to this private ntfy topic. Make it '' to switch the notes off. */
-const TAP_TOPIC = 'hny-4adb7d93ad87aa31e46e';
+/* Each tap emails you through your free EmailJS account. These three ids are made to be public. Leave them empty to switch the emails off. */
+const MAIL = { service: 'service_nmepmie', template: 'template_ekjvkzg', key: 'cIFX4rJZB9G9RmPEK' };
 /* ============ CHANGE THE WORDS HERE ============ */
 const WORDS = {
   name: 'Ritu',
@@ -142,10 +142,13 @@ if (REC) mb.remove();
 
 /* ---------- tap notes: only the button's words are sent, no name, place or device ---------- */
 let shown = '', lastNote = '', lastAt = 0, notes = Promise.resolve();
+const mailOn = !!(MAIL.service && MAIL.template && MAIL.key), pause = ms => new Promise(r => setTimeout(r, ms));
 function note(msg) {
-  if (REC || !TAP_TOPIC || (msg === lastNote && Date.now() - lastAt < 3000)) return; lastNote = msg; lastAt = Date.now();
-  const send = () => fetch('https://ntfy.sh/' + TAP_TOPIC, { method: 'POST', body: msg, keepalive: true }).then(r => { if (!r.ok) throw 0; });
-  notes = notes.then(send).catch(() => new Promise(r => setTimeout(r, 2500)).then(send)).catch(() => {}); // one retry, never disturbs the page
+  if (REC || !mailOn || (msg === lastNote && Date.now() - lastAt < 3000)) return; lastNote = msg; lastAt = Date.now();
+  const send = () => fetch('https://api.emailjs.com/api/v1.0/email/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+    body: JSON.stringify({ service_id: MAIL.service, template_id: MAIL.template, user_id: MAIL.key, template_params: { tap: msg, message: msg, name: 'New Year page', time: new Date().toLocaleString() } }) }).then(r => { if (!r.ok) throw 0; });
+  // one at a time, a little over a second apart (EmailJS allows one a second); one retry; never disturbs the page
+  notes = notes.then(send).catch(() => pause(2500).then(send)).catch(() => {}).then(() => pause(1100));
 }
 
 /* ---------- drawing helpers ---------- */
